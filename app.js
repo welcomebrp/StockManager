@@ -22,7 +22,18 @@ function getData(key) {
 }
 
 function setData(key, data) {
-  localStorage.setItem(STORAGE_KEYS[key], JSON.stringify(data));
+  try {
+    localStorage.setItem(STORAGE_KEYS[key], JSON.stringify(data));
+    return true;
+  } catch (err) {
+    if (err.name === 'QuotaExceededError') {
+      alert('Storage full! Please export your data and clear old records, or use a different browser.');
+    } else {
+      alert('डाटा सुरक्षित गर्न असफल। कृपया ब्राउजर सेटिङ जाँच गर्नुहोस्।');
+    }
+    console.error('Storage error:', err);
+    return false;
+  }
 }
 
 function generateId() {
@@ -31,11 +42,12 @@ function generateId() {
 
 // ============ INITIALIZE DATA ============
 function initData() {
-  if (!getData('parties').length) setData('parties', []);
-  if (!getData('stock').length) setData('stock', []);
-  if (!getData('sales').length) setData('sales', []);
-  if (!getData('purchases').length) setData('purchases', []);
-  if (!getData('expenses').length) setData('expenses', []);
+  const keys = ['parties', 'stock', 'sales', 'purchases', 'expenses'];
+  keys.forEach(k => {
+    if (localStorage.getItem(STORAGE_KEYS[k]) === null) {
+      setData(k, []);
+    }
+  });
 }
 
 // ============ TAB NAVIGATION ============
@@ -135,9 +147,10 @@ function saveParty(e) {
   const idx = parties.findIndex(p => p.id === data.id);
   if (idx >= 0) parties[idx] = data;
   else parties.push(data);
-  setData('parties', parties);
-  closeModal();
-  renderParties();
+  if (setData('parties', parties)) {
+    closeModal();
+    renderParties();
+  }
 }
 
 function editParty(id) {
@@ -152,8 +165,7 @@ function editParty(id) {
 function deleteParty(id) {
   if (!confirm('के तपाईं यो पार्टी मेट्न चाहनुहुन्छ?')) return;
   const parties = getData('parties').filter(p => p.id !== id);
-  setData('parties', parties);
-  renderParties();
+  if (setData('parties', parties)) renderParties();
 }
 
 document.getElementById('addPartyBtn').addEventListener('click', () => {
@@ -233,9 +245,10 @@ function saveStock(e) {
   const idx = stock.findIndex(s => s.id === data.id);
   if (idx >= 0) stock[idx] = data;
   else stock.push(data);
-  setData('stock', stock);
-  closeModal();
-  renderStock();
+  if (setData('stock', stock)) {
+    closeModal();
+    renderStock();
+  }
 }
 
 function editStock(id) {
@@ -250,8 +263,7 @@ function editStock(id) {
 function deleteStock(id) {
   if (!confirm('के तपाईं यो आइटम मेट्न चाहनुहुन्छ?')) return;
   const stock = getData('stock').filter(s => s.id !== id);
-  setData('stock', stock);
-  renderStock();
+  if (setData('stock', stock)) renderStock();
 }
 
 document.getElementById('addStockBtn').addEventListener('click', () => {
@@ -429,8 +441,11 @@ function saveSale(e) {
   };
   
   const idx = sales.findIndex(s => s.id === data.id);
+  if (items.length === 0) {
+    alert('कृपया कम्तीमा एउटा आइटम थप्नुहोस्।');
+    return;
+  }
   if (idx >= 0) {
-    // Restore stock for old items if editing
     const oldSale = sales[idx];
     oldSale.items?.forEach(it => {
       const st = stockData.find(s => s.id === it.stockId);
@@ -440,10 +455,10 @@ function saveSale(e) {
   } else {
     sales.push(data);
   }
-  setData('stock', stockData);
-  setData('sales', sales);
-  closeModal();
-  renderSales();
+  if (setData('stock', stockData) && setData('sales', sales)) {
+    closeModal();
+    renderSales();
+  }
 }
 
 function editSale(id) {
@@ -465,11 +480,10 @@ function deleteSale(id) {
       const st = stock.find(s => s.id === it.stockId);
       if (st && st.type === 'product') st.quantity = (st.quantity || 0) + it.qty;
     });
-    setData('stock', stock);
+    if (!setData('stock', stock)) return;
   }
   const sales = getData('sales').filter(s => s.id !== id);
-  setData('sales', sales);
-  renderSales();
+  if (setData('sales', sales)) renderSales();
 }
 
 document.getElementById('addSaleBtn').addEventListener('click', () => {
@@ -643,6 +657,10 @@ function savePurchase(e) {
     paymentStatus: form.paymentStatus.value
   };
   
+  if (items.length === 0) {
+    alert('कृपया कम्तीमा एउटा आइटम थप्नुहोस्।');
+    return;
+  }
   const idx = purchases.findIndex(p => p.id === data.id);
   if (idx >= 0) {
     const old = purchases[idx];
@@ -654,10 +672,10 @@ function savePurchase(e) {
   } else {
     purchases.push(data);
   }
-  setData('stock', stockData);
-  setData('purchases', purchases);
-  closeModal();
-  renderPurchases();
+  if (setData('stock', stockData) && setData('purchases', purchases)) {
+    closeModal();
+    renderPurchases();
+  }
 }
 
 function editPurchase(id) {
@@ -679,11 +697,10 @@ function deletePurchase(id) {
       const st = stock.find(s => s.id === it.stockId);
       if (st && st.type === 'product') st.quantity = (st.quantity || 0) - it.qty;
     });
-    setData('stock', stock);
+    if (!setData('stock', stock)) return;
   }
   const purchases = getData('purchases').filter(p => p.id !== id);
-  setData('purchases', purchases);
-  renderPurchases();
+  if (setData('purchases', purchases)) renderPurchases();
 }
 
 document.getElementById('addPurchaseBtn').addEventListener('click', () => {
@@ -754,9 +771,10 @@ function saveExpense(e) {
   const idx = expenses.findIndex(e => e.id === data.id);
   if (idx >= 0) expenses[idx] = data;
   else expenses.push(data);
-  setData('expenses', expenses);
-  closeModal();
-  renderExpenses();
+  if (setData('expenses', expenses)) {
+    closeModal();
+    renderExpenses();
+  }
 }
 
 function editExpense(id) {
@@ -771,8 +789,7 @@ function editExpense(id) {
 function deleteExpense(id) {
   if (!confirm('के तपाईं यो खर्च मेट्न चाहनुहुन्छ?')) return;
   const expenses = getData('expenses').filter(e => e.id !== id);
-  setData('expenses', expenses);
-  renderExpenses();
+  if (setData('expenses', expenses)) renderExpenses();
 }
 
 document.getElementById('addExpenseBtn').addEventListener('click', () => {
@@ -805,10 +822,17 @@ function refreshReport() {
   
   // Report details
   const parties = getData('parties');
-  let detailsHtml = '<h4 style="margin-top:20px">बिक्री विवरण</h4><table class="data-table"><thead><tr><th>ग्राहक</th><th>जम्मा</th></tr></thead><tbody>';
+  let detailsHtml = '';
+  detailsHtml += '<h4 style="margin-top:20px">बिक्री विवरण</h4><table class="data-table"><thead><tr><th>ग्राहक</th><th>जम्मा</th></tr></thead><tbody>';
   sales.forEach(s => {
     const p = parties.find(pr => pr.id === s.partyId);
     detailsHtml += `<tr><td>${p ? escapeHtml(p.name) : '-'}</td><td>Rs. ${formatNumber(s.total || 0)}</td></tr>`;
+  });
+  detailsHtml += '</tbody></table>';
+  detailsHtml += '<h4 style="margin-top:20px">खरिद विवरण</h4><table class="data-table"><thead><tr><th>सप्लायर</th><th>जम्मा</th></tr></thead><tbody>';
+  purchases.forEach(p => {
+    const party = parties.find(pr => pr.id === p.partyId);
+    detailsHtml += `<tr><td>${party ? escapeHtml(party.name) : '-'}</td><td>Rs. ${formatNumber(p.total || 0)}</td></tr>`;
   });
   detailsHtml += '</tbody></table>';
   detailsHtml += '<h4 style="margin-top:20px">खर्च विवरण</h4><table class="data-table"><thead><tr><th>श्रेणी</th><th>विवरण</th><th>रकम</th></tr></thead><tbody>';
@@ -816,7 +840,10 @@ function refreshReport() {
     detailsHtml += `<tr><td>${escapeHtml(e.category || '')}</td><td>${escapeHtml(e.description || '-')}</td><td>Rs. ${formatNumber(e.amount || 0)}</td></tr>`;
   });
   detailsHtml += '</tbody></table>';
-  document.getElementById('reportDetails').innerHTML = detailsHtml || '<p class="empty-state">कुनै विवरण छैन</p>';
+  if (sales.length === 0 && purchases.length === 0 && expenses.length === 0) {
+    detailsHtml = '<p class="empty-state">यस मितिमा कुनै लेनदेन छैन।</p>';
+  }
+  document.getElementById('reportDetails').innerHTML = detailsHtml;
 }
 
 document.getElementById('reportDate').value = new Date().toISOString().split('T')[0];
@@ -890,9 +917,30 @@ function formatDate(dateStr) {
 }
 
 // ============ INIT ============
-initData();
-renderParties();
-renderStock();
-renderSales();
-renderPurchases();
-renderExpenses();
+(function() {
+  try {
+    const test = '__storage_test__';
+    localStorage.setItem(test, test);
+    localStorage.removeItem(test);
+  } catch (e) {
+    alert('यो ब्राउजरमा डाटा सङ्ग्रह काम गर्दैन। कृपया लगइन मोड वा अन्य ब्राउजर प्रयोग गर्नुहोस्।');
+  }
+  initData();
+  renderParties();
+  renderStock();
+  renderSales();
+  renderPurchases();
+  renderExpenses();
+})();
+
+// Expose functions for inline onclick handlers
+window.editParty = editParty;
+window.deleteParty = deleteParty;
+window.editStock = editStock;
+window.deleteStock = deleteStock;
+window.editSale = editSale;
+window.deleteSale = deleteSale;
+window.editPurchase = editPurchase;
+window.deletePurchase = deletePurchase;
+window.editExpense = editExpense;
+window.deleteExpense = deleteExpense;

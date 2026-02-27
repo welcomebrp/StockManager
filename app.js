@@ -1,7 +1,48 @@
 /**
  * Digital Khata - SME Business App for Nepal
- * Data stored in browser localStorage with Import/Export
+ * Bilingual: Nepali & English | Data: localStorage
  */
+
+// ============ LANGUAGE ============
+const LANG_STORAGE_KEY = 'digitalKhata_lang';
+let currentLang = localStorage.getItem(LANG_STORAGE_KEY) || 'ne';
+
+function t(key) {
+  return (TRANSLATIONS[currentLang] || TRANSLATIONS.ne)[key] || key;
+}
+
+function setLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem(LANG_STORAGE_KEY, lang);
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.lang === lang);
+  });
+  document.documentElement.lang = lang === 'ne' ? 'ne' : 'en';
+  updateUILang();
+  renderParties();
+  renderStock();
+  renderSales();
+  renderPurchases();
+  renderExpenses();
+  if (document.querySelector('.nav-tab.active')?.dataset.tab === 'reports') refreshReport();
+}
+
+function updateUILang() {
+  document.getElementById('appTitle').textContent = t('appTitle');
+  document.getElementById('appSubtitle').textContent = t('appSubtitle');
+  document.getElementById('importBtnText').textContent = t('importData');
+  document.getElementById('exportBtnText').textContent = t('exportData');
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (key && t(key)) el.textContent = t(key);
+  });
+  document.getElementById('partiesTitle').textContent = t('partiesTitle');
+  document.getElementById('stockTitle').textContent = t('stockTitle');
+  document.getElementById('salesTitle').textContent = t('salesTitle');
+  document.getElementById('purchaseTitle').textContent = t('purchaseTitle');
+  document.getElementById('expensesTitle').textContent = t('expensesTitle');
+  document.getElementById('reportTitle').textContent = t('reportTitle');
+}
 
 // ============ DATA STORE ============
 const STORAGE_KEYS = {
@@ -27,9 +68,9 @@ function setData(key, data) {
     return true;
   } catch (err) {
     if (err.name === 'QuotaExceededError') {
-      alert('Storage full! Please export your data and clear old records, or use a different browser.');
+      alert(t('storageFull'));
     } else {
-      alert('डाटा सुरक्षित गर्न असफल। कृपया ब्राउजर सेटिङ जाँच गर्नुहोस्।');
+      alert(t('saveFailed'));
     }
     console.error('Storage error:', err);
     return false;
@@ -83,8 +124,6 @@ modal.addEventListener('click', (e) => {
 });
 
 // ============ PARTIES ============
-const PARTY_TYPES = { customer: 'ग्राहक', supplier: 'सप्लायर', lead: 'लीड' };
-
 function renderParties() {
   const parties = getData('parties');
   const filter = document.getElementById('partyTypeFilter').value;
@@ -94,41 +133,41 @@ function renderParties() {
   tbody.innerHTML = filtered.length ? filtered.map(p => `
     <tr>
       <td>${escapeHtml(p.name)}</td>
-      <td><span class="badge badge-${p.type}">${PARTY_TYPES[p.type] || p.type}</span></td>
+      <td><span class="badge badge-${p.type}">${t(p.type === 'customer' ? 'customer' : p.type === 'supplier' ? 'supplier' : 'lead')}</span></td>
       <td>${escapeHtml(p.phone || '-')}</td>
       <td>${escapeHtml(p.address || '-')}</td>
       <td class="actions">
-        <button class="btn btn-sm btn-primary" onclick="editParty('${p.id}')">सम्पादन</button>
-        <button class="btn btn-sm btn-danger" onclick="deleteParty('${p.id}')">मेट्नुहोस्</button>
+        <button class="btn btn-sm btn-primary" onclick="editParty('${p.id}')">${t('edit')}</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteParty('${p.id}')">${t('delete')}</button>
       </td>
     </tr>
-  `).join('') : '<tr><td colspan="5" class="empty-state">कुनै पनि पार्टी फेला परेन</td></tr>';
+  `).join('') : `<tr><td colspan="5" class="empty-state">${t('noParties')}</td></tr>`;
 }
 
 function partyForm(party = null) {
   return `
     <form id="partyForm">
       <div class="form-group">
-        <label>नाम *</label>
+        <label>${t('name')} *</label>
         <input type="text" class="input" name="name" value="${party ? escapeHtml(party.name) : ''}" required>
       </div>
       <div class="form-group">
-        <label>प्रकार *</label>
+        <label>${t('type')} *</label>
         <select class="input" name="type" required>
-          <option value="customer" ${party?.type === 'customer' ? 'selected' : ''}>ग्राहक</option>
-          <option value="supplier" ${party?.type === 'supplier' ? 'selected' : ''}>सप्लायर</option>
-          <option value="lead" ${party?.type === 'lead' ? 'selected' : ''}>लीड</option>
+          <option value="customer" ${party?.type === 'customer' ? 'selected' : ''}>${t('customer')}</option>
+          <option value="supplier" ${party?.type === 'supplier' ? 'selected' : ''}>${t('supplier')}</option>
+          <option value="lead" ${party?.type === 'lead' ? 'selected' : ''}>${t('lead')}</option>
         </select>
       </div>
       <div class="form-group">
-        <label>फोन</label>
+        <label>${t('phone')}</label>
         <input type="text" class="input" name="phone" value="${party ? escapeHtml(party.phone || '') : ''}">
       </div>
       <div class="form-group">
-        <label>ठेगाना</label>
+        <label>${t('address')}</label>
         <textarea class="input" name="address">${party ? escapeHtml(party.address || '') : ''}</textarea>
       </div>
-      <button type="submit" class="btn btn-primary">सुरक्षित गर्नुहोस्</button>
+      <button type="submit" class="btn btn-primary">${t('save')}</button>
     </form>
   `;
 }
@@ -157,27 +196,25 @@ function editParty(id) {
   const party = getData('parties').find(p => p.id === id);
   if (!party) return;
   const content = partyForm(party);
-  openModal('पार्टी सम्पादन गर्नुहोस्', content);
+  openModal(t('editPartyModal'), content);
   document.getElementById('partyForm').dataset.id = id;
   document.getElementById('partyForm').addEventListener('submit', saveParty);
 }
 
 function deleteParty(id) {
-  if (!confirm('के तपाईं यो पार्टी मेट्न चाहनुहुन्छ?')) return;
+  if (!confirm(t('confirmDeleteParty'))) return;
   const parties = getData('parties').filter(p => p.id !== id);
   if (setData('parties', parties)) renderParties();
 }
 
 document.getElementById('addPartyBtn').addEventListener('click', () => {
-  openModal('नयाँ पार्टी थप्नुहोस्', partyForm());
+  openModal(t('addPartyModal'), partyForm());
   document.getElementById('partyForm').addEventListener('submit', saveParty);
 });
 
 document.getElementById('partyTypeFilter').addEventListener('change', renderParties);
 
 // ============ STOCK ============
-const STOCK_TYPES = { product: 'उत्पादन', service: 'सेवा' };
-
 function renderStock() {
   const stock = getData('stock');
   const filter = document.getElementById('stockTypeFilter').value;
@@ -187,45 +224,45 @@ function renderStock() {
   tbody.innerHTML = filtered.length ? filtered.map(s => `
     <tr>
       <td>${escapeHtml(s.name)}</td>
-      <td><span class="badge badge-${s.type}">${STOCK_TYPES[s.type] || s.type}</span></td>
+      <td><span class="badge badge-${s.type}">${t(s.type === 'product' ? 'product' : 'service')}</span></td>
       <td>${escapeHtml(s.unit || '-')}</td>
       <td>Rs. ${formatNumber(s.rate || 0)}</td>
       <td>${s.type === 'service' ? '-' : formatNumber(s.quantity ?? 0)}</td>
       <td class="actions">
-        <button class="btn btn-sm btn-primary" onclick="editStock('${s.id}')">सम्पादन</button>
-        <button class="btn btn-sm btn-danger" onclick="deleteStock('${s.id}')">मेट्नुहोस्</button>
+        <button class="btn btn-sm btn-primary" onclick="editStock('${s.id}')">${t('edit')}</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteStock('${s.id}')">${t('delete')}</button>
       </td>
     </tr>
-  `).join('') : '<tr><td colspan="6" class="empty-state">कुनै पनि स्टक वा सेवा फेला परेन</td></tr>';
+  `).join('') : `<tr><td colspan="6" class="empty-state">${t('noStock')}</td></tr>`;
 }
 
 function stockForm(stockItem = null) {
   return `
     <form id="stockForm">
       <div class="form-group">
-        <label>नाम *</label>
+        <label>${t('name')} *</label>
         <input type="text" class="input" name="name" value="${stockItem ? escapeHtml(stockItem.name) : ''}" required>
       </div>
       <div class="form-group">
-        <label>प्रकार *</label>
+        <label>${t('type')} *</label>
         <select class="input" name="type" required>
-          <option value="product" ${stockItem?.type === 'product' ? 'selected' : ''}>उत्पादन</option>
-          <option value="service" ${stockItem?.type === 'service' ? 'selected' : ''}>सेवा</option>
+          <option value="product" ${stockItem?.type === 'product' ? 'selected' : ''}>${t('product')}</option>
+          <option value="service" ${stockItem?.type === 'service' ? 'selected' : ''}>${t('service')}</option>
         </select>
       </div>
       <div class="form-group">
-        <label>इकाई (जस्तै: pcs, kg)</label>
+        <label>${t('unit')} (${t('unitPlaceholder')})</label>
         <input type="text" class="input" name="unit" value="${stockItem ? escapeHtml(stockItem.unit || '') : 'pcs'}" placeholder="pcs">
       </div>
       <div class="form-group">
-        <label>दर (Rs.) *</label>
+        <label>${t('rate')} (Rs.) *</label>
         <input type="number" class="input" name="rate" step="0.01" min="0" value="${stockItem ? (stockItem.rate ?? '') : ''}" required>
       </div>
       <div class="form-group" id="qtyGroup">
-        <label>प्रारम्भिक मात्रा</label>
+        <label>${t('initialQty')}</label>
         <input type="number" class="input" name="quantity" min="0" value="${stockItem ? (stockItem.quantity ?? 0) : 0}">
       </div>
-      <button type="submit" class="btn btn-primary">सुरक्षित गर्नुहोस्</button>
+      <button type="submit" class="btn btn-primary">${t('save')}</button>
     </form>
   `;
 }
@@ -255,19 +292,19 @@ function editStock(id) {
   const item = getData('stock').find(s => s.id === id);
   if (!item) return;
   const content = stockForm(item);
-  openModal('स्टक सम्पादन गर्नुहोस्', content);
+  openModal(t('editStockModal'), content);
   document.getElementById('stockForm').dataset.id = id;
   document.getElementById('stockForm').addEventListener('submit', saveStock);
 }
 
 function deleteStock(id) {
-  if (!confirm('के तपाईं यो आइटम मेट्न चाहनुहुन्छ?')) return;
+  if (!confirm(t('confirmDeleteStock'))) return;
   const stock = getData('stock').filter(s => s.id !== id);
   if (setData('stock', stock)) renderStock();
 }
 
 document.getElementById('addStockBtn').addEventListener('click', () => {
-  openModal('नयाँ स्टक वा सेवा थप्नुहोस्', stockForm());
+  openModal(t('addStockModal'), stockForm());
   document.getElementById('stockForm').addEventListener('submit', saveStock);
 });
 
@@ -286,13 +323,13 @@ function renderSales() {
       <td>${formatDate(s.date)}</td>
       <td>${party ? escapeHtml(party.name) : '-'}</td>
       <td>Rs. ${formatNumber(s.total || 0)}</td>
-      <td><span class="badge badge-${s.paymentStatus === 'paid' ? 'paid' : 'pending'}">${s.paymentStatus === 'paid' ? 'भुक्तानी भयो' : 'बाकी'}</span></td>
+      <td><span class="badge badge-${s.paymentStatus === 'paid' ? 'paid' : 'pending'}">${s.paymentStatus === 'paid' ? t('paid') : t('pending')}</span></td>
       <td class="actions">
-        <button class="btn btn-sm btn-primary" onclick="editSale('${s.id}')">हेर्नुहोस्</button>
-        <button class="btn btn-sm btn-danger" onclick="deleteSale('${s.id}')">मेट्नुहोस्</button>
+        <button class="btn btn-sm btn-primary" onclick="editSale('${s.id}')">${t('view')}</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteSale('${s.id}')">${t('delete')}</button>
       </td>
     </tr>
-  `}).join('') : '<tr><td colspan="5" class="empty-state">कुनै पनि बिक्री फेला परेन</td></tr>';
+  `}).join('') : `<tr><td colspan="5" class="empty-state">${t('noSales')}</td></tr>`;
 }
 
 function saleForm(sale = null) {
@@ -305,11 +342,11 @@ function saleForm(sale = null) {
     return `
       <div class="transaction-item" data-index="${i}">
         <select class="input stock-select" name="stockId_${i}" required>
-          <option value="">आइटम छान्नुहोस्</option>
+          <option value="">${t('selectItem')}</option>
           ${stock.map(s => `<option value="${s.id}" data-rate="${s.rate}" ${item.stockId === s.id ? 'selected' : ''}>${escapeHtml(s.name)} (Rs. ${s.rate})</option>`).join('')}
         </select>
-        <input type="number" class="input" name="qty_${i}" min="0.01" step="0.01" value="${item.qty || 1}" placeholder="मात्रा">
-        <input type="number" class="input" name="rate_${i}" min="0" step="0.01" value="${item.rate || (st?.rate || 0)}" placeholder="दर">
+        <input type="number" class="input" name="qty_${i}" min="0.01" step="0.01" value="${item.qty || 1}" placeholder="${t('qtyPlaceholder')}">
+        <input type="number" class="input" name="rate_${i}" min="0" step="0.01" value="${item.rate || (st?.rate || 0)}" placeholder="${t('ratePlaceholder')}">
         <button type="button" class="btn btn-danger btn-sm remove-item" ${(sale?.items?.length || 1) <= 1 ? 'disabled' : ''}>-</button>
       </div>
     `;
@@ -318,32 +355,32 @@ function saleForm(sale = null) {
   return `
     <form id="saleForm">
       <div class="form-group">
-        <label>मिति *</label>
+        <label>${t('date')} *</label>
         <input type="date" class="input" name="date" value="${sale?.date || today}" required>
       </div>
       <div class="form-group">
-        <label>ग्राहक *</label>
+        <label>${t('customer')} *</label>
         <select class="input" name="partyId" required>
-          <option value="">ग्राहक छान्नुहोस्</option>
+          <option value="">${t('selectCustomer')}</option>
           ${customers.map(p => `<option value="${p.id}" ${sale?.partyId === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
-        <label>आइटमहरू</label>
+        <label>${t('items')}</label>
         <div class="transaction-items" id="saleItems">
           ${itemsHtml}
         </div>
-        <button type="button" class="btn btn-secondary add-item-btn add-sale-item">+ आइटम थप्नुहोस्</button>
+        <button type="button" class="btn btn-secondary add-item-btn add-sale-item">+ ${t('addItem')}</button>
       </div>
       <div class="form-group">
-        <label>भुक्तानी स्थिति</label>
+        <label>${t('paymentStatus')}</label>
         <select class="input" name="paymentStatus">
-          <option value="pending" ${sale?.paymentStatus === 'pending' ? 'selected' : ''}>बाकी</option>
-          <option value="paid" ${sale?.paymentStatus === 'paid' ? 'selected' : ''}>भुक्तानी भयो</option>
+          <option value="pending" ${sale?.paymentStatus === 'pending' ? 'selected' : ''}>${t('pending')}</option>
+          <option value="paid" ${sale?.paymentStatus === 'paid' ? 'selected' : ''}>${t('paid')}</option>
         </select>
       </div>
-      <p><strong>जम्मा: Rs. <span id="saleTotal">0</span></strong></p>
-      <button type="submit" class="btn btn-primary">सुरक्षित गर्नुहोस्</button>
+      <p><strong>${t('totalLabel')}: Rs. <span id="saleTotal">0</span></strong></p>
+      <button type="submit" class="btn btn-primary">${t('save')}</button>
     </form>
   `;
 }
@@ -384,7 +421,7 @@ function initSaleFormEvents() {
     const html = `
       <div class="transaction-item" data-index="${idx}">
         <select class="input stock-select" name="stockId_${idx}" required>
-          <option value="">आइटम छान्नुहोस्</option>
+          <option value="">${t('selectItem')}</option>
           ${stock.map(s => `<option value="${s.id}" data-rate="${s.rate}">${escapeHtml(s.name)} (Rs. ${s.rate})</option>`).join('')}
         </select>
         <input type="number" class="input" name="qty_${idx}" min="0.01" step="0.01" value="1">
@@ -442,7 +479,7 @@ function saveSale(e) {
   
   const idx = sales.findIndex(s => s.id === data.id);
   if (items.length === 0) {
-    alert('कृपया कम्तीमा एउटा आइटम थप्नुहोस्।');
+    alert(t('addAtLeastOneItem'));
     return;
   }
   if (idx >= 0) {
@@ -465,14 +502,14 @@ function editSale(id) {
   const sale = getData('sales').find(s => s.id === id);
   if (!sale) return;
   const content = saleForm(sale);
-  openModal('बिक्री हेर्नुहोस् / सम्पादन गर्नुहोस्', content);
+  openModal(t('editSaleModal'), content);
   document.getElementById('saleForm').dataset.id = id;
   document.getElementById('saleForm').addEventListener('submit', saveSale);
   setTimeout(initSaleFormEvents, 0);
 }
 
 function deleteSale(id) {
-  if (!confirm('के तपाईं यो बिक्री मेट्न चाहनुहुन्छ?')) return;
+  if (!confirm(t('confirmDeleteSale'))) return;
   const sale = getData('sales').find(s => s.id === id);
   if (sale?.items) {
     const stock = getData('stock');
@@ -487,7 +524,7 @@ function deleteSale(id) {
 }
 
 document.getElementById('addSaleBtn').addEventListener('click', () => {
-  openModal('नयाँ बिक्री थप्नुहोस्', saleForm());
+  openModal(t('addSaleModal'), saleForm());
   document.getElementById('saleForm').addEventListener('submit', saveSale);
   setTimeout(initSaleFormEvents, 0);
 });
@@ -505,13 +542,13 @@ function renderPurchases() {
       <td>${formatDate(p.date)}</td>
       <td>${party ? escapeHtml(party.name) : '-'}</td>
       <td>Rs. ${formatNumber(p.total || 0)}</td>
-      <td><span class="badge badge-${p.paymentStatus === 'paid' ? 'paid' : 'pending'}">${p.paymentStatus === 'paid' ? 'भुक्तानी भयो' : 'बाकी'}</span></td>
+      <td><span class="badge badge-${p.paymentStatus === 'paid' ? 'paid' : 'pending'}">${p.paymentStatus === 'paid' ? t('paid') : t('pending')}</span></td>
       <td class="actions">
-        <button class="btn btn-sm btn-primary" onclick="editPurchase('${p.id}')">हेर्नुहोस्</button>
-        <button class="btn btn-sm btn-danger" onclick="deletePurchase('${p.id}')">मेट्नुहोस्</button>
+        <button class="btn btn-sm btn-primary" onclick="editPurchase('${p.id}')">${t('view')}</button>
+        <button class="btn btn-sm btn-danger" onclick="deletePurchase('${p.id}')">${t('delete')}</button>
       </td>
     </tr>
-  `}).join('') : '<tr><td colspan="5" class="empty-state">कुनै पनि खरिद फेला परेन</td></tr>';
+  `}).join('') : `<tr><td colspan="5" class="empty-state">${t('noPurchases')}</td></tr>`;
 }
 
 function purchaseForm(purchase = null) {
@@ -524,7 +561,7 @@ function purchaseForm(purchase = null) {
     return `
       <div class="transaction-item" data-index="${i}">
         <select class="input stock-select" name="stockId_${i}" required>
-          <option value="">आइटम छान्नुहोस्</option>
+          <option value="">${t('selectItem')}</option>
           ${stock.map(s => `<option value="${s.id}" data-rate="${s.rate}" ${item.stockId === s.id ? 'selected' : ''}>${escapeHtml(s.name)} (Rs. ${s.rate})</option>`).join('')}
         </select>
         <input type="number" class="input" name="qty_${i}" min="0.01" step="0.01" value="${item.qty || 1}">
@@ -537,32 +574,32 @@ function purchaseForm(purchase = null) {
   return `
     <form id="purchaseForm">
       <div class="form-group">
-        <label>मिति *</label>
+        <label>${t('date')} *</label>
         <input type="date" class="input" name="date" value="${purchase?.date || today}" required>
       </div>
       <div class="form-group">
-        <label>सप्लायर *</label>
+        <label>${t('supplier')} *</label>
         <select class="input" name="partyId" required>
-          <option value="">सप्लायर छान्नुहोस्</option>
+          <option value="">${t('selectSupplier')}</option>
           ${suppliers.map(p => `<option value="${p.id}" ${purchase?.partyId === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
-        <label>आइटमहरू</label>
+        <label>${t('items')}</label>
         <div class="transaction-items" id="purchaseItems">
           ${itemsHtml}
         </div>
-        <button type="button" class="btn btn-secondary add-item-btn add-purchase-item">+ आइटम थप्नुहोस्</button>
+        <button type="button" class="btn btn-secondary add-item-btn add-purchase-item">+ ${t('addItem')}</button>
       </div>
       <div class="form-group">
-        <label>भुक्तानी स्थिति</label>
+        <label>${t('paymentStatus')}</label>
         <select class="input" name="paymentStatus">
-          <option value="pending" ${purchase?.paymentStatus === 'pending' ? 'selected' : ''}>बाकी</option>
-          <option value="paid" ${purchase?.paymentStatus === 'paid' ? 'selected' : ''}>भुक्तानी भयो</option>
+          <option value="pending" ${purchase?.paymentStatus === 'pending' ? 'selected' : ''}>${t('pending')}</option>
+          <option value="paid" ${purchase?.paymentStatus === 'paid' ? 'selected' : ''}>${t('paid')}</option>
         </select>
       </div>
-      <p><strong>जम्मा: Rs. <span id="purchaseTotal">0</span></strong></p>
-      <button type="submit" class="btn btn-primary">सुरक्षित गर्नुहोस्</button>
+      <p><strong>${t('totalLabel')}: Rs. <span id="purchaseTotal">0</span></strong></p>
+      <button type="submit" class="btn btn-primary">${t('save')}</button>
     </form>
   `;
 }
@@ -603,7 +640,7 @@ function initPurchaseFormEvents() {
     const html = `
       <div class="transaction-item" data-index="${idx}">
         <select class="input stock-select" name="stockId_${idx}" required>
-          <option value="">आइटम छान्नुहोस्</option>
+          <option value="">${t('selectItem')}</option>
           ${stock.map(s => `<option value="${s.id}" data-rate="${s.rate}">${escapeHtml(s.name)} (Rs. ${s.rate})</option>`).join('')}
         </select>
         <input type="number" class="input" name="qty_${idx}" min="0.01" step="0.01" value="1">
@@ -658,7 +695,7 @@ function savePurchase(e) {
   };
   
   if (items.length === 0) {
-    alert('कृपया कम्तीमा एउटा आइटम थप्नुहोस्।');
+    alert(t('addAtLeastOneItem'));
     return;
   }
   const idx = purchases.findIndex(p => p.id === data.id);
@@ -682,14 +719,14 @@ function editPurchase(id) {
   const purchase = getData('purchases').find(p => p.id === id);
   if (!purchase) return;
   const content = purchaseForm(purchase);
-  openModal('खरिद हेर्नुहोस् / सम्पादन गर्नुहोस्', content);
+  openModal(t('editPurchaseModal'), content);
   document.getElementById('purchaseForm').dataset.id = id;
   document.getElementById('purchaseForm').addEventListener('submit', savePurchase);
   setTimeout(initPurchaseFormEvents, 0);
 }
 
 function deletePurchase(id) {
-  if (!confirm('के तपाईं यो खरिद मेट्न चाहनुहुन्छ?')) return;
+  if (!confirm(t('confirmDeletePurchase'))) return;
   const purchase = getData('purchases').find(p => p.id === id);
   if (purchase?.items) {
     const stock = getData('stock');
@@ -704,13 +741,23 @@ function deletePurchase(id) {
 }
 
 document.getElementById('addPurchaseBtn').addEventListener('click', () => {
-  openModal('नयाँ खरिद थप्नुहोस्', purchaseForm());
+  openModal(t('addPurchaseModal'), purchaseForm());
   document.getElementById('purchaseForm').addEventListener('submit', savePurchase);
   setTimeout(initPurchaseFormEvents, 0);
 });
 
 // ============ EXPENSES ============
-const EXPENSE_CATEGORIES = ['किराया', 'बिजुली', 'पानी', 'कर्मचारी तलब', 'माल सामान', 'यातायात', 'अन्य'];
+const EXPENSE_CATEGORY_KEYS = ['rent', 'electricity', 'water', 'salary', 'supplies', 'transport', 'other'];
+const EXPENSE_CATEGORY_LABELS = { rent: 'catRent', electricity: 'catElectricity', water: 'catWater', salary: 'catSalary', supplies: 'catSupplies', transport: 'catTransport', other: 'catOther' };
+const OLD_CATEGORY_TO_KEY = { 'किराया': 'rent', 'बिजुली': 'electricity', 'पानी': 'water', 'कर्मचारी तलब': 'salary', 'माल सामान': 'supplies', 'यातायात': 'transport', 'अन्य': 'other', 'Rent': 'rent', 'Electricity': 'electricity', 'Water': 'water', 'Salary': 'salary', 'Supplies': 'supplies', 'Transport': 'transport', 'Other': 'other' };
+
+function getExpenseCategoryKey(cat) {
+  return OLD_CATEGORY_TO_KEY[cat] || (EXPENSE_CATEGORY_KEYS.includes(cat) ? cat : 'other');
+}
+
+function getExpenseCategoryLabel(key) {
+  return t(EXPENSE_CATEGORY_LABELS[key] || 'catOther');
+}
 
 function renderExpenses() {
   const expenses = getData('expenses');
@@ -719,15 +766,15 @@ function renderExpenses() {
   tbody.innerHTML = expenses.length ? expenses.slice().reverse().map(e => `
     <tr>
       <td>${formatDate(e.date)}</td>
-      <td>${escapeHtml(e.category || '-')}</td>
+      <td>${escapeHtml(getExpenseCategoryLabel(getExpenseCategoryKey(e.category)))}</td>
       <td>${escapeHtml(e.description || '-')}</td>
       <td>Rs. ${formatNumber(e.amount || 0)}</td>
       <td class="actions">
-        <button class="btn btn-sm btn-primary" onclick="editExpense('${e.id}')">सम्पादन</button>
-        <button class="btn btn-sm btn-danger" onclick="deleteExpense('${e.id}')">मेट्नुहोस्</button>
+        <button class="btn btn-sm btn-primary" onclick="editExpense('${e.id}')">${t('edit')}</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteExpense('${e.id}')">${t('delete')}</button>
       </td>
     </tr>
-  `).join('') : '<tr><td colspan="5" class="empty-state">कुनै पनि खर्च फेला परेन</td></tr>';
+  `).join('') : `<tr><td colspan="5" class="empty-state">${t('noExpenses')}</td></tr>`;
 }
 
 function expenseForm(expense = null) {
@@ -735,24 +782,24 @@ function expenseForm(expense = null) {
   return `
     <form id="expenseForm">
       <div class="form-group">
-        <label>मिति *</label>
+        <label>${t('date')} *</label>
         <input type="date" class="input" name="date" value="${expense?.date || today}" required>
       </div>
       <div class="form-group">
-        <label>श्रेणी *</label>
+        <label>${t('category')} *</label>
         <select class="input" name="category" required>
-          ${EXPENSE_CATEGORIES.map(c => `<option value="${c}" ${expense?.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+          ${EXPENSE_CATEGORY_KEYS.map(c => `<option value="${c}" ${getExpenseCategoryKey(expense?.category) === c ? 'selected' : ''}>${getExpenseCategoryLabel(c)}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
-        <label>विवरण</label>
+        <label>${t('description')}</label>
         <textarea class="input" name="description">${expense ? escapeHtml(expense.description || '') : ''}</textarea>
       </div>
       <div class="form-group">
-        <label>रकम (Rs.) *</label>
+        <label>${t('amount')} (Rs.) *</label>
         <input type="number" class="input" name="amount" step="0.01" min="0" value="${expense ? (expense.amount ?? '') : ''}" required>
       </div>
-      <button type="submit" class="btn btn-primary">सुरक्षित गर्नुहोस्</button>
+      <button type="submit" class="btn btn-primary">${t('save')}</button>
     </form>
   `;
 }
@@ -781,19 +828,19 @@ function editExpense(id) {
   const expense = getData('expenses').find(e => e.id === id);
   if (!expense) return;
   const content = expenseForm(expense);
-  openModal('खर्च सम्पादन गर्नुहोस्', content);
+  openModal(t('editExpenseModal'), content);
   document.getElementById('expenseForm').dataset.id = id;
   document.getElementById('expenseForm').addEventListener('submit', saveExpense);
 }
 
 function deleteExpense(id) {
-  if (!confirm('के तपाईं यो खर्च मेट्न चाहनुहुन्छ?')) return;
+  if (!confirm(t('confirmDeleteExpense'))) return;
   const expenses = getData('expenses').filter(e => e.id !== id);
   if (setData('expenses', expenses)) renderExpenses();
 }
 
 document.getElementById('addExpenseBtn').addEventListener('click', () => {
-  openModal('नयाँ खर्च थप्नुहोस्', expenseForm());
+  openModal(t('addExpenseModal'), expenseForm());
   document.getElementById('expenseForm').addEventListener('submit', saveExpense);
 });
 
@@ -823,25 +870,26 @@ function refreshReport() {
   // Report details
   const parties = getData('parties');
   let detailsHtml = '';
-  detailsHtml += '<h4 style="margin-top:20px">बिक्री विवरण</h4><table class="data-table"><thead><tr><th>ग्राहक</th><th>जम्मा</th></tr></thead><tbody>';
+  detailsHtml += `<h4 style="margin-top:20px">${t('salesDetails')}</h4><table class="data-table"><thead><tr><th>${t('customer')}</th><th>${t('total')}</th></tr></thead><tbody>`;
   sales.forEach(s => {
     const p = parties.find(pr => pr.id === s.partyId);
     detailsHtml += `<tr><td>${p ? escapeHtml(p.name) : '-'}</td><td>Rs. ${formatNumber(s.total || 0)}</td></tr>`;
   });
   detailsHtml += '</tbody></table>';
-  detailsHtml += '<h4 style="margin-top:20px">खरिद विवरण</h4><table class="data-table"><thead><tr><th>सप्लायर</th><th>जम्मा</th></tr></thead><tbody>';
+  detailsHtml += `<h4 style="margin-top:20px">${t('purchaseDetails')}</h4><table class="data-table"><thead><tr><th>${t('supplier')}</th><th>${t('total')}</th></tr></thead><tbody>`;
   purchases.forEach(p => {
     const party = parties.find(pr => pr.id === p.partyId);
     detailsHtml += `<tr><td>${party ? escapeHtml(party.name) : '-'}</td><td>Rs. ${formatNumber(p.total || 0)}</td></tr>`;
   });
   detailsHtml += '</tbody></table>';
-  detailsHtml += '<h4 style="margin-top:20px">खर्च विवरण</h4><table class="data-table"><thead><tr><th>श्रेणी</th><th>विवरण</th><th>रकम</th></tr></thead><tbody>';
+  detailsHtml += `<h4 style="margin-top:20px">${t('expenseDetails')}</h4><table class="data-table"><thead><tr><th>${t('category')}</th><th>${t('description')}</th><th>${t('amount')}</th></tr></thead><tbody>`;
   expenses.forEach(e => {
-    detailsHtml += `<tr><td>${escapeHtml(e.category || '')}</td><td>${escapeHtml(e.description || '-')}</td><td>Rs. ${formatNumber(e.amount || 0)}</td></tr>`;
+    const catLabel = getExpenseCategoryLabel(getExpenseCategoryKey(e.category));
+    detailsHtml += `<tr><td>${escapeHtml(catLabel)}</td><td>${escapeHtml(e.description || '-')}</td><td>Rs. ${formatNumber(e.amount || 0)}</td></tr>`;
   });
   detailsHtml += '</tbody></table>';
   if (sales.length === 0 && purchases.length === 0 && expenses.length === 0) {
-    detailsHtml = '<p class="empty-state">यस मितिमा कुनै लेनदेन छैन।</p>';
+    detailsHtml = `<p class="empty-state">${t('noTransactions')}</p>`;
   }
   document.getElementById('reportDetails').innerHTML = detailsHtml;
 }
@@ -880,7 +928,7 @@ function importData(e) {
       if (data.sales) setData('sales', data.sales);
       if (data.purchases) setData('purchases', data.purchases);
       if (data.expenses) setData('expenses', data.expenses);
-      alert('डाटा सफलतापूर्वक आयात गरियो!');
+      alert(t('importSuccess'));
       renderParties();
       renderStock();
       renderSales();
@@ -888,7 +936,7 @@ function importData(e) {
       renderExpenses();
       if (document.querySelector('.nav-tab[data-tab="reports"]').classList.contains('active')) refreshReport();
     } catch (err) {
-      alert('आयात असफल: अमान्य फाइल ढाँचा');
+      alert(t('importFailed'));
     }
     e.target.value = '';
   };
@@ -898,6 +946,11 @@ function importData(e) {
 document.getElementById('exportBtn').addEventListener('click', exportData);
 document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
 document.getElementById('importFile').addEventListener('change', importData);
+
+// Language switcher
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+});
 
 // ============ UTILS ============
 function escapeHtml(text) {
@@ -918,14 +971,20 @@ function formatDate(dateStr) {
 
 // ============ INIT ============
 (function() {
+  currentLang = localStorage.getItem(LANG_STORAGE_KEY) || 'ne';
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.lang === currentLang);
+  });
+  document.documentElement.lang = currentLang === 'ne' ? 'ne' : 'en';
   try {
     const test = '__storage_test__';
     localStorage.setItem(test, test);
     localStorage.removeItem(test);
   } catch (e) {
-    alert('यो ब्राउजरमा डाटा सङ्ग्रह काम गर्दैन। कृपया लगइन मोड वा अन्य ब्राउजर प्रयोग गर्नुहोस्।');
+    alert(t('storageUnavailable'));
   }
   initData();
+  updateUILang();
   renderParties();
   renderStock();
   renderSales();

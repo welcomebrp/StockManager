@@ -11,11 +11,17 @@
     <!-- Header -->
     <header class="header">
       <div class="header-content">
-        <h1>डिजिटल खाता</h1>
-        <p class="subtitle">Digital Khata - SME Business Management</p>
+        <div>
+          <h1 id="appTitle">डिजिटल खाता</h1>
+          <p class="subtitle" id="appSubtitle">SME Business Management</p>
+        </div>
         <div class="header-actions">
-          <button type="button" class="btn btn-secondary" id="importBtn">📥 Import Data</button>
-          <button type="button" class="btn btn-secondary" id="exportBtn">📤 Export Data</button>
+          <div class="lang-switcher">
+            <button type="button" class="lang-btn active" data-lang="ne">नेपाली</button>
+            <button type="button" class="lang-btn" data-lang="en">English</button>
+          </div>
+          <button type="button" class="btn btn-secondary" id="importBtn">📥 <span id="importBtnText">Import Data</span></button>
+          <button type="button" class="btn btn-secondary" id="exportBtn">📤 <span id="exportBtnText">Export Data</span></button>
           <input type="file" id="importFile" accept=".json" style="display:none">
         </div>
       </div>
@@ -23,12 +29,12 @@
 
     <!-- Navigation -->
     <nav class="nav-tabs">
-      <button type="button" class="nav-tab active" data-tab="parties">पार्टीहरू</button>
-      <button type="button" class="nav-tab" data-tab="stock">स्टक र सेवाहरू</button>
-      <button type="button" class="nav-tab" data-tab="sales">बिक्री</button>
-      <button type="button" class="nav-tab" data-tab="purchase">खरिद</button>
-      <button type="button" class="nav-tab" data-tab="expenses">खर्च</button>
-      <button type="button" class="nav-tab" data-tab="reports">रिपोर्ट</button>
+      <button type="button" class="nav-tab active" data-tab="parties" data-i18n="navParties">पार्टीहरू</button>
+      <button type="button" class="nav-tab" data-tab="stock" data-i18n="navStock">स्टक र सेवाहरू</button>
+      <button type="button" class="nav-tab" data-tab="sales" data-i18n="navSales">बिक्री</button>
+      <button type="button" class="nav-tab" data-tab="purchase" data-i18n="navPurchase">खरिद</button>
+      <button type="button" class="nav-tab" data-tab="expenses" data-i18n="navExpenses">खर्च</button>
+      <button type="button" class="nav-tab" data-tab="reports" data-i18n="navReports">रिपोर्ट</button>
     </nav>
 
     <!-- Main Content -->
@@ -36,26 +42,26 @@
       <!-- Parties Section -->
       <section id="parties" class="tab-panel active">
         <div class="panel-header">
-          <h2>पार्टीहरू (Customers, Suppliers, Leads)</h2>
-          <button type="button" class="btn btn-primary" id="addPartyBtn">+ नयाँ पार्टी</button>
+          <h2 id="partiesTitle">पार्टीहरू</h2>
+          <button type="button" class="btn btn-primary" id="addPartyBtn" data-i18n="addParty">+ नयाँ पार्टी</button>
         </div>
         <div class="filter-bar">
           <select id="partyTypeFilter">
-            <option value="">सबै प्रकार</option>
-            <option value="customer">ग्राहक</option>
-            <option value="supplier">सप्लायर</option>
-            <option value="lead">लीड</option>
+            <option value="" data-i18n="allTypes">सबै प्रकार</option>
+            <option value="customer" data-i18n="customer">ग्राहक</option>
+            <option value="supplier" data-i18n="supplier">सप्लायर</option>
+            <option value="lead" data-i18n="lead">लीड</option>
           </select>
         </div>
         <div class="table-container">
           <table class="data-table" id="partiesTable">
             <thead>
               <tr>
-                <th>नाम</th>
-                <th>प्रकार</th>
-                <th>फोन</th>
-                <th>ठेगाना</th>
-                <th>क्रिया</th>
+                <th data-i18n="name">नाम</th>
+                <th data-i18n="type">प्रकार</th>
+                <th data-i18n="phone">फोन</th>
+                <th data-i18n="address">ठेगाना</th>
+                <th data-i18n="actions">क्रिया</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -66,26 +72,26 @@
       <!-- Stock & Services Section -->
       <section id="stock" class="tab-panel">
         <div class="panel-header">
-          <h2>स्टक र सेवाहरू</h2>
-          <button type="button" class="btn btn-primary" id="addStockBtn">+ नयाँ आइटम</button>
+          <h2 id="stockTitle">स्टक र सेवाहरू</h2>
+          <button type="button" class="btn btn-primary" id="addStockBtn" data-i18n="addStock">+ नयाँ आइटम</button>
         </div>
         <div class="filter-bar">
           <select id="stockTypeFilter">
-            <option value="">सबै प्रकार</option>
-            <option value="product">उत्पादन</option>
-            <option value="service">सेवा</option>
+            <option value="" data-i18n="allTypes">सबै प्रकार</option>
+            <option value="product" data-i18n="product">उत्पादन</option>
+            <option value="service" data-i18n="service">सेवा</option>
           </select>
         </div>
         <div class="table-container">
           <table class="data-table" id="stockTable">
             <thead>
               <tr>
-                <th>नाम</th>
-                <th>प्रकार</th>
-                <th>इकाई</th>
-                <th>दर</th>
-                <th>मात्रा</th>
-                <th>क्रिया</th>
+                <th data-i18n="name">नाम</th>
+                <th data-i18n="type">प्रकार</th>
+                <th data-i18n="unit">इकाई</th>
+                <th data-i18n="rate">दर</th>
+                <th data-i18n="quantity">मात्रा</th>
+                <th data-i18n="actions">क्रिया</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -96,18 +102,18 @@
       <!-- Sales Section -->
       <section id="sales" class="tab-panel">
         <div class="panel-header">
-          <h2>बिक्री</h2>
-          <button type="button" class="btn btn-primary" id="addSaleBtn">+ नयाँ बिक्री</button>
+          <h2 id="salesTitle">बिक्री</h2>
+          <button type="button" class="btn btn-primary" id="addSaleBtn" data-i18n="addSale">+ नयाँ बिक्री</button>
         </div>
         <div class="table-container">
           <table class="data-table" id="salesTable">
             <thead>
               <tr>
-                <th>मिति</th>
-                <th>ग्राहक</th>
-                <th>जम्मा</th>
-                <th>भुक्तानी</th>
-                <th>क्रिया</th>
+                <th data-i18n="date">मिति</th>
+                <th data-i18n="customer">ग्राहक</th>
+                <th data-i18n="total">जम्मा</th>
+                <th data-i18n="payment">भुक्तानी</th>
+                <th data-i18n="actions">क्रिया</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -118,18 +124,18 @@
       <!-- Purchase Section -->
       <section id="purchase" class="tab-panel">
         <div class="panel-header">
-          <h2>खरिद</h2>
-          <button type="button" class="btn btn-primary" id="addPurchaseBtn">+ नयाँ खरिद</button>
+          <h2 id="purchaseTitle">खरिद</h2>
+          <button type="button" class="btn btn-primary" id="addPurchaseBtn" data-i18n="addPurchase">+ नयाँ खरिद</button>
         </div>
         <div class="table-container">
           <table class="data-table" id="purchaseTable">
             <thead>
               <tr>
-                <th>मिति</th>
-                <th>सप्लायर</th>
-                <th>जम्मा</th>
-                <th>भुक्तानी</th>
-                <th>क्रिया</th>
+                <th data-i18n="date">मिति</th>
+                <th data-i18n="supplier">सप्लायर</th>
+                <th data-i18n="total">जम्मा</th>
+                <th data-i18n="payment">भुक्तानी</th>
+                <th data-i18n="actions">क्रिया</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -140,18 +146,18 @@
       <!-- Expenses Section -->
       <section id="expenses" class="tab-panel">
         <div class="panel-header">
-          <h2>खर्च</h2>
-          <button type="button" class="btn btn-primary" id="addExpenseBtn">+ नयाँ खर्च</button>
+          <h2 id="expensesTitle">खर्च</h2>
+          <button type="button" class="btn btn-primary" id="addExpenseBtn" data-i18n="addExpense">+ नयाँ खर्च</button>
         </div>
         <div class="table-container">
           <table class="data-table" id="expensesTable">
             <thead>
               <tr>
-                <th>मिति</th>
-                <th>श्रेणी</th>
-                <th>विवरण</th>
-                <th>रकम</th>
-                <th>क्रिया</th>
+                <th data-i18n="date">मिति</th>
+                <th data-i18n="category">श्रेणी</th>
+                <th data-i18n="description">विवरण</th>
+                <th data-i18n="amount">रकम</th>
+                <th data-i18n="actions">क्रिया</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -162,27 +168,27 @@
       <!-- Reports Section -->
       <section id="reports" class="tab-panel">
         <div class="panel-header">
-          <h2>दैनिक बिक्री रिपोर्ट</h2>
+          <h2 id="reportTitle">दैनिक बिक्री रिपोर्ट</h2>
           <div class="report-controls">
             <input type="date" id="reportDate" class="input">
-            <button type="button" class="btn btn-primary" id="refreshReportBtn">रिपोर्ट हेर्नुहोस्</button>
+            <button type="button" class="btn btn-primary" id="refreshReportBtn" data-i18n="viewReport">रिपोर्ट हेर्नुहोस्</button>
           </div>
         </div>
         <div class="report-summary" id="reportSummary">
           <div class="summary-card">
-            <h3>दैनिक बिक्री</h3>
+            <h3 id="dailySalesLabel" data-i18n="dailySales">दैनिक बिक्री</h3>
             <p class="amount" id="dailySalesTotal">Rs. 0</p>
           </div>
           <div class="summary-card">
-            <h3>दैनिक खरिद</h3>
+            <h3 id="dailyPurchaseLabel" data-i18n="dailyPurchase">दैनिक खरिद</h3>
             <p class="amount" id="dailyPurchaseTotal">Rs. 0</p>
           </div>
           <div class="summary-card">
-            <h3>दैनिक खर्च</h3>
+            <h3 id="dailyExpenseLabel" data-i18n="dailyExpense">दैनिक खर्च</h3>
             <p class="amount" id="dailyExpenseTotal">Rs. 0</p>
           </div>
           <div class="summary-card highlight">
-            <h3>दैनिक नाफा/नोक्सान</h3>
+            <h3 id="dailyProfitLabel" data-i18n="dailyProfit">दैनिक नाफा/नोक्सान</h3>
             <p class="amount" id="dailyProfit">Rs. 0</p>
           </div>
         </div>
@@ -202,6 +208,7 @@
     </div>
   </div>
 
+  <script src="translations.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
